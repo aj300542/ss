@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <title>裙摆模拟 · 锥形展开</title>
+    <link rel="stylesheet" href="js/sword.css">
+    <style>
+        :root {
+            --circle-radius-vh: 8;
+            --circle-color: #fefefe;
+            --ribbon-color: #d33;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        .scene {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .hornet-container {
+            position: absolute;
+            left: 50%;
+            top: -1vh;
+            transform: translateX(-50%) scale(0.5);
+            z-index: 3;
+        }
+
+        .hornet {
+            position: absolute;
+            top: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 55vh;
+            height: 75vh;
+        }
+
+
+        .main-ellipse {
+            fill: url(#grad);
+            stroke: #333;
+            stroke-width: 0vh;
+            mask: url(#cut-mask);
+        }
+
+        .shadow-ellipse {
+            fill: none;
+            stroke: #e7e7e7;
+            stroke-width: 1vh;
+            opacity: 0.01;
+        }
+
+        .eye {
+            position: absolute;
+            bottom: 7vh;
+            width: 16vh;
+            height: 11vh;
+            background: rgb(19, 19, 19);
+            border-radius: 50%;
+            box-shadow:
+                0 0 0 0.25vh rgb(240, 240, 240),
+                0 0 0 0.25vh #aaaaaa,
+                /* 模拟二层轮廓 */
+                inset -0.5vh -1.5vh 0 rgb(116, 116, 116, 0.1),
+                inset 0.5vh 1.5vh 0 rgb(116, 116, 116, 0.1);
+
+        }
+
+        .eye.left {
+            transform: rotate(35deg);
+            left: 9vh;
+        }
+
+        .eye.right {
+            transform: rotate(-35deg);
+            right: 9vh;
+            transform-origin: center;
+        }
+
+        svg {
+            overflow: visible;
+        }
+
+
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+
+
+        .person {
+            position: absolute;
+            bottom: -15vh;
+            width: 20vh;
+            margin: 10vh auto;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 70vh;
+            z-index: 1;
+        }
+
+        .rect {
+            position: absolute;
+            background: black;
+            border: 0.25vh solid #0a2031;
+            box-sizing: border-box;
+            filter: blur(0vh);
+        }
+
+        .tbody {
+            width: 6vh;
+            height: 12.5vh;
+            left: 47.5%;
+            transform: translateX(-50%);
+            top: 10.5vh;
+            clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+        }
+
+        .leg-left-1 {
+            width: 2vh;
+            height: 12.5vh;
+            top: 20.5vh;
+            left: 6vh;
+            border-radius: 1vh 1vh 0 0;
+        }
+
+        .leg-left-2 {
+            width: 2vh;
+            height: 20vh;
+            top: 33vh;
+            left: 6vh;
+        }
+
+        .leg-right-1 {
+            width: 2vh;
+            height: 12.5vh;
+            top: 20.5vh;
+            left: 11vh;
+            border-radius: 1vh 1vh 0 0;
+        }
+
+        .leg-right-2 {
+            width: 2vh;
+            height: 20vh;
+            top: 33vh;
+            left: 11vh;
+        }
+
+        .leg-left-1,
+        .leg-right-1 {
+            transform-origin: bottom;
+        }
+
+        .leg-left-2,
+        .leg-right-2 {
+            transform-origin: top;
+        }
+
+        @keyframes leg-step-l {
+            0% {
+                transform: scaleY(0.95);
+            }
+
+            100% {
+                transform: scaleY(1.2);
+            }
+        }
+
+        @keyframes leg-step-r {
+            0% {
+                transform: scaleY(1.2);
+            }
+
+            100% {
+                transform: scaleY(0.95);
+            }
+        }
+
+        .leg-left-2,
+        .leg-right-2 {
+            clip-path: polygon(0% 0%, 100% 0%, 70% 100%, 40% 100%);
+
+        }
+
+        .leg-left-1,
+        .leg-left-2 {
+            animation: leg-step-l 1s infinite alternate ease-in-out;
+        }
+
+        .leg-right-1,
+        .leg-right-2 {
+            animation: leg-step-r 1s infinite alternate ease-in-out;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scene">
+        <div class="hornet-container">
+            <div class="hornet">
+                <div class="eye left"></div>
+                <div class="eye right"></div>
+                <svg viewBox="0 0 550 750" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <mask id="cut-mask">
+                            <rect x="0" y="0" width="550" height="750" fill="white" />
+                            <ellipse cx="275" cy="175" rx="100" ry="225" fill="black" />
+                        </mask>
+                        <radialGradient id="grad" cx="40%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#ffffff" />
+                            <stop offset="40%" stop-color="#e7e7e7" />
+                            <stop offset="79%" stop-color="#cacaca" />
+                            <stop offset="95%" stop-color="#e0e0e0" />
+                            <stop offset="100%" stop-color="#fefefe" />
+                        </radialGradient>
+                    </defs>
+                    <ellipse class="main-ellipse" cx="275" cy="375" rx="275" ry="375" />
+                    <ellipse class="shadow-ellipse" cx="275" cy="375" rx="275" ry="375" />
+                </svg>
+            </div>
+        </div>
+        <canvas id="canvas"></canvas>
+        <div class="person">
+            <div class="rect tbody"></div>
+            <div class="rect leg-left-1"></div>
+            <div class="rect leg-left-2"></div>
+            <div class="rect leg-right-1"></div>
+            <div class="rect leg-right-2"></div>
+        </div>
+        <div class="sword">
+            <div class="ring"></div>
+            <div class="handle"></div>
+            <div class="triangle-up"></div>
+            <div class="triangle-down"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 全局变量声明
+        let vh, circleRadius, circleColor, ribbonColor;
+        let circle, ribbonCount, ribbonWidthMin, ribbonWidthMax, ribbonLength, gravity, damping;
+        let totalAreaWidth, ribbonSpacing, segmentLength;
+        let ribbons, globalPhase;
+
+        function initScene() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            vh = canvas.height / 100;
+            circleRadius = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--circle-radius-vh')) * vh;
+            circleColor = getComputedStyle(document.documentElement).getPropertyValue('--circle-color').trim();
+            ribbonColor = getComputedStyle(document.documentElement).getPropertyValue('--ribbon-color').trim();
+
+            circle = {
+                x: canvas.width / 2,
+                y: 40 * vh,
+                head: {
+                    radius: circleRadius,
+                    color: circleColor
+                }
+            };
+
+            ribbonCount = 11;
+            ribbonWidthMin = 1;
+            ribbonWidthMax = 64;
+            ribbonLength = 50;
+            gravity = 0.1 * vh;
+            damping = 0.25;
+
+            totalAreaWidth = circleRadius * 0.1;
+            ribbonSpacing = totalAreaWidth / (ribbonCount - 1);
+            segmentLength = (circleRadius * 2 * 1.35) / ribbonLength;
+
+            ribbons = [];
+            globalPhase = Math.random() * Math.PI * 2;
+
+            for (let i = 0; i < ribbonCount; i++) {
+                const ribbon = [];
+                const baseX = circle.x - totalAreaWidth / 2 + i * ribbonSpacing;
+                const baseY = circle.y + circle.head.radius * 0.2;
+
+                for (let j = 0; j < ribbonLength; j++) {
+                    const y = baseY + j * segmentLength;
+                    ribbon.push({
+                        x: baseX,
+                        y: y,
+                        oldX: baseX,
+                        oldY: y
+                    });
+                }
+
+                ribbon.phase = globalPhase + i * 0.1;
+                ribbon.index = i;
+                ribbons.push(ribbon);
+            }
+        }
+
+        // 初始化一次
+        initScene();
+
+        function updateRibbons(time) {
+            const unit = Math.min(canvas.width, canvas.height) / 100;
+            const windBase = 0.3 * unit + Math.sin(time * 0.0005) * 0.2 * unit;
+            const windDirection = Math.sin(time * 0.0003);
+
+            for (let i = 0; i < ribbonCount; i++) {
+                const ribbon = ribbons[i];
+                const baseX = circle.x - totalAreaWidth / 2 + i * ribbonSpacing;
+                const baseY = circle.y + circle.head.radius * 0.2;
+
+                ribbon[0].x = baseX;
+                ribbon[0].y = baseY;
+                ribbon[0].oldX = baseX;
+                ribbon[0].oldY = baseY;
+
+                const localWind = windBase * windDirection * Math.sin(time * 0.001 + ribbon.phase);
+
+                for (let j = 1; j < ribbon.length; j++) {
+                    const point = ribbon[j];
+                    const vx = (point.x - point.oldX) * damping;
+                    const vy = (point.y - point.oldY) * damping;
+
+                    point.oldX = point.x;
+                    point.oldY = point.y;
+                    point.x += vx + localWind * 0.2;
+                    point.y += vy + gravity;
+                }
+
+                for (let k = 0; k < 30; k++) {
+                    for (let j = 1; j < ribbon.length; j++) {
+                        const p1 = ribbon[j - 1];
+                        const p2 = ribbon[j];
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const diff = segmentLength - dist;
+                        const percent = diff / dist / 2;
+                        const offsetX = dx * percent;
+                        const offsetY = dy * percent;
+
+                        if (j !== 1) {
+                            p1.x -= offsetX;
+                            p1.y -= offsetY;
+                        }
+                        p2.x += offsetX;
+                        p2.y += offsetY;
+                    }
+                }
+            }
+        }
+
+        function drawRibbons(time) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const centerIdx = ribbonCount / 2;
+
+            for (let idx = 0; idx < ribbons.length; idx++) {
+                const ribbon = ribbons[idx];
+                if (ribbon.length < 4) continue;
+
+                const root = ribbon[0];
+                const tip = ribbon[ribbon.length - 1];
+
+                const baseX = root.x;
+
+                // 收束偏移（可口可乐瓶型）
+                const spreadFactor = -0.036;
+                const offsetRatio = (idx - centerIdx) / ribbonCount;
+                const offsetX = -offsetRatio * spreadFactor * (tip.y - circle.y) / canvas.height * canvas.width;
+
+                const tipX = tip.x + offsetX * 0.3;
+                const tipY = tip.y - 0.05 * segmentLength;
+
+                // 线宽插值 + 中心加粗
+                const avgY = (root.y + tipY) / 2;
+                const t = Math.pow((avgY - circle.y) / (segmentLength * ribbonLength), 1.5);
+                const baseWidth = ribbonWidthMin * (1 - t) + ribbonWidthMax * t;
+
+                const distanceFromCenter = Math.abs(idx - centerIdx);
+                const centerBoost = 3;
+                const boostFactor = 1 + (centerBoost - 1) * (1 - distanceFromCenter / centerIdx);
+
+                ctx.lineWidth = baseWidth * boostFactor;
+
+                // 🎨 创建横向渐变（两边深，中间浅）
+                const ribbonLeft = ribbon[0].x;
+                const ribbonRight = ribbon[ribbon.length - 1].x;
+                const ribbonTop = ribbon[0].y;
+                const ribbonBottom = ribbon[ribbon.length - 1].y;
+                const gradient = ctx.createLinearGradient(0, ribbonTop, 0, ribbonBottom);
+
+                gradient.addColorStop(0, '#a00');   // 左侧深红
+                gradient.addColorStop(0.5, '#f66'); // 中间浅红
+                gradient.addColorStop(1, '#a00');   // 右侧深红
+                ctx.strokeStyle = gradient;
+
+                ctx.beginPath();
+                ctx.moveTo(baseX, root.y);
+
+                const splitIndex = Math.floor(ribbon.length * 0.6);
+
+                for (let i = 0; i < ribbon.length - 3; i++) {
+                    const p1 = ribbon[i + 1];
+                    const p2 = ribbon[i + 2];
+                    const p3 = ribbon[i + 3];
+
+                    if (i >= splitIndex) {
+                        const inwardFactor = 0.25;
+                        p2.x += offsetX * inwardFactor;
+                        p2.y -= 0.15 * segmentLength;
+                    }
+
+                    ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+                }
+
+                ctx.lineTo(tipX, tipY);
+                ctx.stroke();
+            }
+        }
+        function drawCollar() {
+            const topY = circle.y - circle.head.radius * 0.35;
+            const bottomY = topY + circle.head.radius * 0.75;
+
+            const topWidth = circle.head.radius * 1.75;
+            const bottomWidth = circle.head.radius * 1;
+            const radius = circle.head.radius * 0.2; // 圆角半径
+
+
+            const leftTopX = circle.x - topWidth / 2;
+            const rightTopX = circle.x + topWidth / 2;
+            const leftBottomX = circle.x - bottomWidth / 2;
+            const rightBottomX = circle.x + bottomWidth / 2;
+
+            ctx.beginPath();
+            ctx.moveTo(leftTopX + radius, topY);
+
+            // 顶部边（圆角）
+            ctx.lineTo(rightTopX - radius, topY);
+            ctx.quadraticCurveTo(rightTopX, topY, rightTopX, topY + radius);
+
+            // 右侧边（直角）
+            ctx.lineTo(rightBottomX, bottomY);
+
+            // 底部边（直线）
+            ctx.lineTo(leftBottomX, bottomY);
+
+            // 左侧边（直角）
+            ctx.lineTo(leftTopX, topY + radius);
+            ctx.quadraticCurveTo(leftTopX, topY, leftTopX + radius, topY);
+
+            ctx.closePath();
+            ctx.fillStyle = '#a00';
+            ctx.fill();
+        }
+
+
+        function animate(time) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.beginPath();
+            ctx.arc(circle.x, circle.y, circle.head.radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0)'; // 完全透明
+
+            ctx.fill();
+            drawCollar(); // 👈 绘制领子
+            updateRibbons(time);
+            drawRibbons(time);
+
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+
+        window.addEventListener('resize', () => {
+            initScene();
+        });
+    </script>
+
+
+
+</body>
+
+</html>
